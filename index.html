@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>人工智能导论 · 智能答题</title>
+<meta name="theme-color" content="#5b6cf9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="AI导论刷题">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+  --primary:#5b6cf9; --primary-deep:#4556e8; --accent:#8b5cf6;
+  --bg:#f4f6fb; --card:#ffffff; --ink:#1f2437; --ink-2:#5c6378; --ink-3:#9aa1b5;
+  --line:#e7eaf3; --ok:#16a34a; --ok-bg:#f0fdf4; --bad:#dc2626; --bad-bg:#fef2f2;
+  --warn:#d97706; --radius:16px;
+  --shadow:0 1px 2px rgba(23,28,54,.05), 0 10px 30px rgba(91,108,249,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg); color:var(--ink); line-height:1.65; min-height:100vh;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+#app{max-width:960px;margin:0 auto;padding:0 16px 48px}
+
+/* ===== 顶栏 ===== */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 0 6px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;color:var(--ink)}
+.brand .logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:18px;
+  background:linear-gradient(135deg,var(--primary),var(--accent));box-shadow:0 4px 12px rgba(91,108,249,.35)}
+.btn-ghost{font-size:13px;color:var(--ink-2);padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;transition:.18s}
+.btn-ghost:hover{color:var(--primary);border-color:var(--primary)}
+
+/* ===== 首页 ===== */
+.hero{text-align:center;padding:44px 16px 30px}
+.hero h1{font-size:clamp(26px,5vw,40px);font-weight:900;letter-spacing:.5px;
+  background:linear-gradient(120deg,var(--primary) 10%,var(--accent) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin-top:10px;color:var(--ink-2);font-size:15px}
+.hero .chips{margin-top:18px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.chip{font-size:12.5px;color:var(--primary-deep);background:#eef1ff;border:1px solid #dde3ff;padding:5px 12px;border-radius:999px}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
+@media(max-width:640px){.mode-grid{grid-template-columns:1fr}}
+.mode-card{background:var(--card);border-radius:var(--radius);padding:26px 22px;box-shadow:var(--shadow);
+  border:1.5px solid transparent;transition:.22s;position:relative;overflow:hidden;text-align:left;display:block;width:100%}
+.mode-card:hover{transform:translateY(-3px);border-color:var(--primary);box-shadow:0 14px 34px rgba(91,108,249,.18)}
+.mode-card .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:23px;margin-bottom:14px;color:#fff}
+.mode-card.practice .ic{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.mode-card.exam .ic{background:linear-gradient(135deg,#f59e0b,#ea580c)}
+.mode-card.know .ic{background:linear-gradient(135deg,#0ea5e9,#2563eb)}
+.mode-card h2{font-size:19px;font-weight:800}
+.mode-card .desc{margin-top:6px;font-size:13.5px;color:var(--ink-2)}
+.mode-card .meta{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap}
+.mode-card .meta span{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--bg);color:var(--ink-2);border:1px solid var(--line)}
+
+/* ===== 通用题卡 ===== */
+.panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;margin-top:14px}
+.progress-wrap{display:flex;align-items:center;gap:12px;margin:6px 0 4px}
+.progress-track{flex:1;height:8px;border-radius:99px;background:#e9edf6;overflow:hidden}
+.progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--primary),var(--accent));transition:width .35s ease}
+.progress-text{font-size:12.5px;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.q-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 10px}
+.q-no{font-size:13px;font-weight:700;color:var(--primary-deep);background:#eef1ff;padding:4px 12px;border-radius:999px}
+.badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+.badge.single{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+.badge.multiple{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa}
+.q-stem{font-size:16.5px;font-weight:600;line-height:1.75}
+.opt-list{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:1.5px solid var(--line);border-radius:13px;
+  background:#fff;cursor:pointer;transition:.16s;user-select:none;position:relative}
+.opt:hover{border-color:#c7d0fe;background:#fafbff}
+.opt.selected{border-color:var(--primary);background:#eef2ff;box-shadow:0 0 0 3px rgba(91,108,249,.12)}
+.opt .key{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:14px;
+  background:var(--bg);color:var(--ink-2);border:1px solid var(--line);transition:.16s}
+.opt.selected .key{background:var(--primary);color:#fff;border-color:var(--primary)}
+.opt .txt{flex:1;font-size:15px;padding-top:1px}
+.opt .mark{margin-left:6px;font-weight:900;display:none}
+/* 判分态 */
+.opt.correct{border-color:var(--ok);background:var(--ok-bg)}
+.opt.correct .key{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.opt.wrong .key{background:var(--bad);color:#fff;border-color:var(--bad)}
+.opt.correct .mark{display:inline;color:var(--ok)}
+.opt.wrong .mark{display:inline;color:var(--bad)}
+.opt.dim{opacity:.62}
+.opt.locked{cursor:default}
+.opt.locked:hover{border-color:var(--line);background:#fff}
+.opt.locked.selected:hover{border-color:var(--primary);background:#eef2ff}
+
+.feedback{margin-top:16px;border-radius:13px;padding:14px 16px;font-weight:700;font-size:14.5px;display:none;align-items:center;gap:8px}
+.feedback.show{display:flex}
+.feedback.ok{background:var(--ok-bg);color:#166534;border:1px solid #bbf7d0}
+.feedback.bad{background:var(--bad-bg);color:#991b1b;border:1px solid #fecaca}
+.explain{margin-top:12px;border-radius:13px;padding:14px 16px;background:#f8f9ff;border:1px solid #e3e7ff;display:none}
+.explain.show{display:block}
+.explain .t{font-size:13px;font-weight:800;color:var(--primary-deep);margin-bottom:4px;letter-spacing:.5px}
+.explain .c{font-size:14px;color:#3d4458;line-height:1.75}
+
+.actions{margin-top:18px;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.btn{font-weight:700;font-size:15px;padding:13px 26px;border-radius:12px;transition:.18s}
+.btn-primary{background:linear-gradient(120deg,var(--primary),var(--accent));color:#fff;box-shadow:0 6px 16px rgba(91,108,249,.3)}
+.btn-primary:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
+.btn-soft{background:#fff;border:1.5px solid var(--line);color:var(--ink-2)}
+.btn-soft:hover{border-color:var(--primary);color:var(--primary)}
+.btn-danger{background:linear-gradient(120deg,#f43f5e,#dc2626);color:#fff;box-shadow:0 6px 16px rgba(220,38,38,.28)}
+.btn-danger:hover{filter:brightness(1.06)}
+
+/* ===== 考试模式：答题卡 ===== */
+.exam-layout{display:grid;grid-template-columns:1fr 264px;gap:16px;margin-top:14px;align-items:start}
+@media(max-width:820px){.exam-layout{grid-template-columns:1fr}}
+.answer-sheet{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;position:sticky;top:14px}
+@media(max-width:820px){.answer-sheet{position:static}}
+.sheet-title{font-size:14px;font-weight:800;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.sheet-title .done{font-size:12px;color:var(--ink-3);font-weight:600}
+.sheet-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.cell{aspect-ratio:1;border-radius:9px;border:1.5px solid var(--line);background:#fff;font-size:13px;font-weight:700;
+  display:grid;place-items:center;color:var(--ink-2);cursor:pointer;transition:.15s;font-variant-numeric:tabular-nums}
+.cell:hover{border-color:var(--primary)}
+.cell.answered{background:#eef2ff;border-color:#c7d0fe;color:var(--primary-deep)}
+.cell.current{outline:2px solid var(--primary);outline-offset:1px}
+.cell.miss{background:var(--bad-bg);border-color:#fecaca;color:var(--bad)}
+.sheet-legend{display:flex;gap:12px;margin-top:12px;font-size:11.5px;color:var(--ink-3);flex-wrap:wrap}
+.sheet-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.legend-ans{background:#eef2ff;border:1px solid #c7d0fe}
+.legend-cur{outline:2px solid var(--primary);outline-offset:0}
+.legend-miss{background:var(--bad-bg);border:1px solid #fecaca}
+
+/* ===== 成绩页 ===== */
+.result-hero{text-align:center;padding:30px 16px 22px}
+.score-ring{width:150px;height:150px;margin:0 auto;border-radius:50%;position:relative;
+  background:conic-gradient(var(--grad, #5b6cf9) calc(var(--pct,0)*1%), #e9edf6 0);
+  display:grid;place-items:center}
+.score-ring::before{content:'';position:absolute;inset:11px;border-radius:50%;background:#fff}
+.score-num{position:relative;font-size:42px;font-weight:900;letter-spacing:-1px}
+.score-num small{font-size:15px;color:var(--ink-3);font-weight:700}
+.result-hero .verdict{margin-top:14px;font-size:18px;font-weight:800}
+.result-hero .verdict.good{color:var(--ok)} .result-hero .verdict.mid{color:var(--warn)} .result-hero .verdict.low{color:var(--bad)}
+.result-stats{display:flex;justify-content:center;gap:26px;margin-top:14px;color:var(--ink-2);font-size:13.5px;flex-wrap:wrap}
+.result-stats b{color:var(--ink);font-size:16px;margin-right:3px;font-variant-numeric:tabular-nums}
+.review-item{border:1px solid var(--line);border-radius:13px;padding:16px;margin-top:12px;background:#fff}
+.review-item .rv-no{font-size:12.5px;font-weight:800;color:var(--bad);margin-bottom:6px}
+.review-item .rv-stem{font-size:14.5px;font-weight:600}
+.review-item .rv-row{margin-top:10px;font-size:13.5px;display:flex;gap:8px;flex-wrap:wrap}
+.rv-tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.rv-tag.mine{background:var(--bad-bg);color:var(--bad);border:1px solid #fecaca}
+.rv-tag.right{background:var(--ok-bg);color:var(--ok);border:1px solid #bbf7d0}
+.review-item .explain{margin-top:10px;display:block}
+
+/* ===== 知识点 ===== */
+.know-head{text-align:center;padding:30px 16px 10px}
+.know-head h2{font-size:24px;font-weight:900;background:linear-gradient(120deg,var(--primary),var(--accent));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.know-head p{color:var(--ink-2);font-size:13.5px;margin-top:6px}
+details.k-item{background:var(--card);border-radius:14px;box-shadow:var(--shadow);margin-top:12px;overflow:hidden;border:1px solid var(--line)}
+details.k-item summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:800;font-size:15.5px;display:flex;
+  justify-content:space-between;align-items:center;transition:.15s}
+details.k-item summary::-webkit-details-marker{display:none}
+details.k-item summary:hover{color:var(--primary)}
+details.k-item summary::after{content:'▾';color:var(--ink-3);transition:.2s;font-size:14px}
+details.k-item[open] summary::after{transform:rotate(180deg);color:var(--primary)}
+details.k-item[open] summary{color:var(--primary-deep);background:#fafbff}
+.k-body{padding:4px 18px 18px;font-size:14.5px;color:#3d4458;white-space:pre-wrap;line-height:1.85;border-top:1px dashed var(--line)}
+
+/* ===== 弹窗 ===== */
+.modal-mask{position:fixed;inset:0;background:rgba(15,20,40,.45);display:none;place-items:center;z-index:50;padding:20px;backdrop-filter:blur(3px)}
+.modal-mask.show{display:grid}
+.modal{background:#fff;border-radius:18px;max-width:400px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.25);animation:pop .18s ease}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.modal h3{font-size:17px;font-weight:800;margin-bottom:8px}
+.modal p{font-size:14px;color:var(--ink-2)}
+.modal .m-actions{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);background:#262b3d;color:#fff;
+  padding:11px 22px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+footer{margin-top:44px;text-align:center;font-size:12px;color:var(--ink-3)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="topbar">
+    <div class="brand"><span class="logo">智</span>人工智能导论 · 智能答题</div>
+    <button class="btn-ghost" id="btn-home">🏠 首页</button>
+  </div>
+
+  <!-- 首页 -->
+  <section id="view-home">
+    <div class="hero">
+      <h1>人工智能导论 · 智能答题</h1>
+      <p>题库 100 题 · 单选 + 多选 · 每题配解析</p>
+      <div class="chips">
+        <span class="chip">🎯 练习模式 · 逐题讲解</span>
+        <span class="chip">📝 考试模式 · 20 题 100 分</span>
+        <span class="chip">📚 知识点速查</span>
+      </div>
+    </div>
+    <div class="mode-grid">
+      <button class="mode-card practice" id="btn-practice">
+        <div class="ic">✏️</div>
+        <h2>练习模式</h2>
+        <div class="desc">答完一道题立刻判定对错，并给出答案解析。题库全部题目依次出现，支持顺序与随机两种刷法。</div>
+        <div class="meta"><span>全部 100 题</span><span>即时反馈</span><span>自动保存进度</span></div>
+      </button>
+      <button class="mode-card exam" id="btn-exam">
+        <div class="ic">⏱️</div>
+        <h2>考试模式</h2>
+        <div class="desc">从题库随机抽取 20 题，总分 100 分。全部答完才能交卷，交卷后显示成绩与错题解析。</div>
+        <div class="meta"><span>随机 20 题 × 5 分</span><span>答完才可交卷</span><span>错题回顾</span></div>
+      </button>
+    </div>
+    <div class="mode-grid" style="grid-template-columns:1fr">
+      <button class="mode-card know" id="btn-knowledge">
+        <div class="ic">📚</div>
+        <h2>知识点速查</h2>
+        <div class="desc">《人工智能导论》全 12 章考点整理 + 热身问答，刷题前先过一遍，随时回来翻。</div>
+        <div class="meta"><span>12 章考点</span><span>含三大流派 / 搜索 / 机器学习 / 神经网络 / 专家系统 / CV / NLP / 语音</span></div>
+      </button>
+    </div>
+  </section>
+
+  <!-- 练习模式 -->
+  <section id="view-practice" class="hidden">
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="p-progress"></div></div>
+      <div class="progress-text" id="p-progress-text"></div>
+    </div>
+    <div class="panel">
+      <div class="q-head">
+        <span class="q-no" id="p-qno">题库第 1 题</span>
+        <span class="badge single" id="p-badge">单选题</span>
+      </div>
+      <div class="q-stem" id="p-stem"></div>
+      <div class="opt-list" id="p-opts"></div>
+      <div class="feedback" id="p-feedback"></div>
+      <div class="explain" id="p-explain">
+        <div class="t">💡 解析</div>
+        <div class="c" id="p-explain-text"></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="p-confirm">确认答案</button>
+        <button class="btn btn-soft hidden" id="p-next">下一题 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 考试模式 -->
+  <section id="view-exam" class="hidden">
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="e-progress"></div></div>
+      <div class="progress-text" id="e-progress-text"></div>
+    </div>
+    <div class="exam-layout">
+      <div class="panel" style="margin-top:0">
+        <div class="q-head">
+          <span class="q-no" id="e-qno"></span>
+          <span class="badge single" id="e-badge">单选题</span>
+        </div>
+        <div class="q-stem" id="e-stem"></div>
+        <div class="opt-list" id="e-opts"></div>
+        <div class="actions">
+          <button class="btn btn-soft" id="e-prev">← 上一题</button>
+          <button class="btn btn-soft" id="e-next">下一题 →</button>
+        </div>
+      </div>
+      <div class="answer-sheet">
+        <div class="sheet-title"><span>答题卡</span><span class="done" id="e-done">已答 0 / 20</span></div>
+        <div class="sheet-grid" id="e-sheet"></div>
+        <div class="sheet-legend">
+          <span><i class="legend-ans"></i>已答</span>
+          <span><i class="legend-cur"></i>当前</span>
+          <span><i class="legend-miss"></i>未答</span>
+        </div>
+        <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px">
+          <button class="btn btn-danger" id="e-submit">交 卷</button>
+          <button class="btn btn-soft" id="e-quit">退出考试</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 成绩页 -->
+  <section id="view-result" class="hidden">
+    <div class="result-hero">
+      <div class="score-ring" id="r-ring"><span class="score-num" id="r-score">0<small> / 100</small></span></div>
+      <div class="verdict" id="r-verdict"></div>
+      <div class="result-stats">
+        <span><b id="r-total">20</b>题</span>
+        <span><b id="r-right" style="color:var(--ok)">0</b>答对</span>
+        <span><b id="r-wrong" style="color:var(--bad)">0</b>答错</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h3 style="font-size:16px;margin-bottom:4px" id="r-review-title">📋 错题回顾</h3>
+      <div id="r-review"></div>
+      <div class="actions" style="justify-content:center">
+        <button class="btn btn-primary" id="r-retry">再考一次（重新抽题）</button>
+        <button class="btn btn-soft" id="r-home">返回首页</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 知识点速查 -->
+  <section id="view-knowledge" class="hidden">
+    <div class="know-head">
+      <h2>📚 知识点速查</h2>
+      <p>《人工智能导论》考点整理 · 点击章节展开</p>
+    </div>
+    <div id="k-list"></div>
+  </section>
+
+  <footer>题库源自《人工智能导论测试试题及答案》 · 知识点源自课程考点整理文档</footer>
+</div>
+
+<div class="modal-mask" id="modal-mask">
+  <div class="modal">
+    <h3 id="m-title"></h3>
+    <p id="m-body"></p>
+    <div class="m-actions">
+      <button class="btn btn-soft" id="m-cancel">取消</button>
+      <button class="btn btn-primary" id="m-ok">确定</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const QUIZ = {"meta":{"title":"人工智能导论 · 智能答题","subtitle":"练习模式 · 考试模式 · 知识点速查","total":100,"examCount":20,"examScore":100},"questions":[{"id":1,"stem":"线性回归模型要解决的问题是（）。","options":[{"key":"A","text":"找到自变量与因变量之间的函数关系"},{"key":"B","text":"模拟样本数据曲线"},{"key":"C","text":"数据与时间的变化关系"},{"key":"D","text":"尽量用一条直线去拟合样本数据"}],"answer":"D","type":"single","explanation":"线性回归通过最小二乘等方法寻找一条直线（回归线）去拟合样本数据，用于预测连续数值。"},{"id":2,"stem":"哪一项不是DataFrame在数据处理方面广泛应用的主要优势（）。","options":[{"key":"A","text":"支持多类型数据"},{"key":"B","text":"检索数据灵活"},{"key":"C","text":"修改数据方便"},{"key":"D","text":"优于矩阵运算"}],"answer":"D","type":"single","explanation":"DataFrame 支持多类型数据、检索灵活、修改方便；「优于矩阵运算」并不是它在数据处理上的独有优势。"},{"id":3,"stem":"关于标注，下列说法正确的是（）。","options":[{"key":"A","text":"在SVM中，训练集的数据是经过标注的"},{"key":"B","text":"在SVM中，测试集的数据不用标注"},{"key":"C","text":"在SVM中，识别目标的数据是经过标注"},{"key":"D","text":"以上都不对"}],"answer":"A","type":"single","explanation":"SVM 是有监督分类模型，训练集样本必须经过标注（带类别标签）才能学习分类边界。"},{"id":4,"stem":"下列哪一个选项是由微软公司研发的。","options":[{"key":"A","text":"小冰"},{"key":"B","text":"Siri"},{"key":"C","text":"Q小弟"},{"key":"D","text":"贤二机器僧"}],"answer":"A","type":"single","explanation":"小冰是微软研发的 AI 聊天机器人；Siri 属于苹果，Q 小弟属于腾讯，贤二机器僧是龙泉寺的机器人。"},{"id":5,"stem":"视网膜上对弱光敏感的是（）。","options":[{"key":"A","text":"视杆细胞"},{"key":"B","text":"视锥细胞"},{"key":"C","text":"视神经"},{"key":"D","text":"瞳孔"}],"answer":"A","type":"single","explanation":"视杆细胞对弱光敏感，负责暗环境下的视觉；视锥细胞对强光和颜色敏感。"},{"id":6,"stem":"AGNES算法步骤正确的是()。①将每个样本特征向量作为一个初始簇;②根据两个簇中最近的数据点寻找最近的两个簇;③重复以上第二、三步,直到达到所需要的簇的数量;④合并两个簇,生成新的簇的集合,并重新计算簇的中心点。","options":[{"key":"A","text":"①②③④"},{"key":"B","text":"①②④③"},{"key":"C","text":"①④③②"},{"key":"D","text":"①④②③"}],"answer":"B","type":"single","explanation":"AGNES 是自底向上的凝聚聚类：①每个样本自成一簇 → ②寻找最近的两个簇 → ④合并并重新计算簇中心 → ③重复上述过程直到簇数达到要求，即①②④③。"},{"id":7,"stem":"现欲分析性别、年龄、身高、饮食习惯对于体重的影响,如果这个体重是属于实际的重量,是连续性的数据变量,这时应采用()；如果将体重分类,分成高、中、低这三种体重类型作为因变量,则采用（）。","options":[{"key":"A","text":"线性回归、线性回归"},{"key":"B","text":"逻辑回归、逻辑回归"},{"key":"C","text":"逻辑回归、线性回归"},{"key":"D","text":"线性回归、逻辑回归"}],"answer":"D","type":"single","explanation":"体重是连续数值，预测数值用线性回归；把体重分成高、中、低三类是分类问题，用逻辑回归。"},{"id":8,"stem":"哪个库不属于大数据分析和处理的三剑客。","options":[{"key":"A","text":"seaborn"},{"key":"B","text":"pandas"},{"key":"C","text":"numpy"},{"key":"D","text":"matplotlib"}],"answer":"A","type":"single","explanation":"数据分析「三剑客」指 numpy（数值计算）、pandas（数据处理）、matplotlib（可视化）；seaborn 是更上层的统计绘图库，不属于三剑客。"},{"id":9,"stem":"不属于自然语言处理的核心环节的是()","options":[{"key":"A","text":"知识的获取与表达"},{"key":"B","text":"自然语言理解"},{"key":"C","text":"自然语言生成"},{"key":"D","text":"语音语义识别"}],"answer":"D","type":"single","explanation":"自然语言处理的核心环节包括自然语言理解、自然语言生成等；语音语义识别属于语音处理领域。"},{"id":10,"stem":"有特征,有部分标签的机器学习属于()。","options":[{"key":"A","text":"监督学习"},{"key":"B","text":"半监督学习"},{"key":"C","text":"无监督学习"},{"key":"D","text":"强化学习"}],"answer":"B","type":"single","explanation":"监督学习：全部有标签；无监督学习：无标签；半监督学习：部分有标签；强化学习：通过环境反馈学习。本题「有特征、有部分标签」对应半监督学习。"},{"id":11,"stem":"下列应用中，哪一款应用与其他应用采用的方法和原理明显不同()。","options":[{"key":"A","text":"听歌识曲"},{"key":"B","text":"音乐检索"},{"key":"C","text":"以图搜图"},{"key":"D","text":"图像分类"}],"answer":"D","type":"single","explanation":"听歌识曲、音乐检索、以图搜图都是基于特征相似度的检索匹配任务；图像分类是判别式分类任务，方法与原理明显不同。"},{"id":12,"stem":"感知机是只含输入层和输出层的一种浅层神经网络,两个感知机输出解决了“异或\"问题,进一步扩展到多感知机输出，并增加了偏置单元。关于偏置单元的作用正确的是()。","options":[{"key":"A","text":"解决异或问题"},{"key":"B","text":"属于一种多层隐含层"},{"key":"C","text":"施加干扰,消除网络死循环，以达到输出收敛"},{"key":"D","text":"计算网络传播偏差信息"}],"answer":"C","type":"single","explanation":"偏置单元使网络在输入全为零时仍能被激活，避免死循环、帮助网络收敛。"},{"id":13,"stem":"下列哪一个神经网络模型更适合于自然语言处理","options":[{"key":"A","text":"卷积神经网络CNN"},{"key":"B","text":"循环神经网络RNN"},{"key":"C","text":"BP神经网络模型"},{"key":"D","text":"Hopfield神经网格模型"}],"answer":"B","type":"single","explanation":"RNN 具有循环连接与时序记忆能力，适合处理文本等序列数据；CNN 更适合图像等网格结构数据。"},{"id":14,"stem":"下列叙述中关于归一化不正确的是()","options":[{"key":"A","text":"归一化后,所有元素和为1"},{"key":"B","text":"归一化后,所有元素值范围在0, 1"},{"key":"C","text":"归一化后,所有元素值范围在0,1]"},{"key":"D","text":"归一化也被称为标准化"}],"answer":"B","type":"single","explanation":"归一化通常把数据映射到 [0,1] 闭区间，B 项「范围在 0, 1」缺少闭区间说明，表述不准确。"},{"id":15,"stem":"“人工智能”这个概念,首次被提出于1956年的()。","options":[{"key":"A","text":"图灵测试"},{"key":"B","text":"达特茅斯会议"},{"key":"C","text":"斯坦福会议"},{"key":"D","text":"霍普金斯会议"}],"answer":"B","type":"single","explanation":"1956 年达特茅斯会议上，麦卡锡等人首次提出「人工智能」这一概念。"},{"id":16,"stem":"下面不属于人工智能研究基本内容的是()。","options":[{"key":"A","text":"机器感知"},{"key":"B","text":"机器学习"},{"key":"C","text":"自动化"},{"key":"D","text":"机器思维"}],"answer":"C","type":"single","explanation":"人工智能研究的基本内容包括机器感知、机器学习、机器思维等；自动化属于传统控制领域。"},{"id":17,"stem":"卷积神经网络的主要特点是具有（）。","options":[{"key":"A","text":"池化层"},{"key":"B","text":"全连接层"},{"key":"C","text":"卷积操作"},{"key":"D","text":"多层隐含层"}],"answer":"C","type":"single","explanation":"卷积神经网络的核心特征是卷积操作——通过卷积核提取局部特征并共享权重。"},{"id":18,"stem":"深度学习可以具有几个隐藏层（）。","options":[{"key":"A","text":"1个"},{"key":"B","text":"2个"},{"key":"C","text":"3个"},{"key":"D","text":"4个"}],"answer":"B","type":"single","explanation":"通常认为包含两个及以上隐藏层的神经网络属于深度网络，即深度学习。"},{"id":19,"stem":"寻找数据之间的相似性并将之划分组的方法称为（）。","options":[{"key":"A","text":"分组"},{"key":"B","text":"分类"},{"key":"C","text":"回归"},{"key":"D","text":"聚类"}],"answer":"D","type":"single","explanation":"聚类是无监督学习，按「物以类聚」把相似样本划分成不同的组。"},{"id":20,"stem":"人工智能（AI）、机器学习、深度学习三者关系论述正确的是（）","options":[{"key":"A","text":"人工智能研究、开发用于模拟、延伸和扩展人类智能的理论、方法及应用，属于一门独立的技术学科。"},{"key":"B","text":"机器学习专门研究计算机怎样模拟人类的学习行为，以获取新的知识和技能,重新组织已有的知识结构以完善自身的性能,但是机器学习能力并非Al系统所必须的。"},{"key":"C","text":"人工智能是一门研究、开发用于模拟、延伸和扩展人类智能的理论、方法及应用的新的交叉学科,机器学习是人工智能的核心研究邻域之一,深度学习是机器学习的新领域,研究多隐层多感知器、模拟人脑进行分析学习的人工神经网络。"},{"key":"D","text":"深度学习方法研究人工神经网络的单层感知器学习结构。"}],"answer":"C","type":"single","explanation":"C 项完整准确：机器学习是人工智能的核心领域之一，深度学习是机器学习中以多隐层神经网络为特色的新领域。"},{"id":21,"stem":"关联规则中置信度的含义是（）。","options":[{"key":"A","text":"物品频繁出现的概率"},{"key":"B","text":"一个物品的销售数量对另一个物品的影响"},{"key":"C","text":"规则出现的概率"},{"key":"D","text":"两个物品同时出现的频次与前一个物品出现频次的比例"}],"answer":"B","type":"single","explanation":"关联规则的置信度表示在前件出现的条件下后件出现的概率，反映一个物品的出现对另一个物品出现的影响程度；物品频繁出现的概率是支持度。"},{"id":22,"stem":"下列哪个方法不是用于计算相似度的（）。","options":[{"key":"A","text":"欧式距离"},{"key":"B","text":"皮尔逊相关系数"},{"key":"C","text":"均方根误差RMSE"},{"key":"D","text":"余弦向量"}],"answer":"C","type":"single","explanation":"RMSE（均方根误差）衡量预测值与真实值之间的误差，不是相似度；欧氏距离、皮尔逊相关系数、余弦相似度都是相似度计算方法。"},{"id":23,"stem":"下列算法中，不能够对给定样本进行分类的是()。","options":[{"key":"A","text":"决策树算法"},{"key":"B","text":"逻辑回归算法"},{"key":"C","text":"梯度下降算法"},{"key":"D","text":"神经网络"}],"answer":"C","type":"single","explanation":"梯度下降是优化算法，用来求损失函数的最小值，本身不做分类；决策树、逻辑回归、神经网络都能完成分类。"},{"id":24,"stem":"梯度下降法的目标是（）。","options":[{"key":"A","text":"尽快完成模型训练"},{"key":"B","text":"寻找损失函数的最小值"},{"key":"C","text":"提供算法效率"},{"key":"D","text":"提高模型性能"}],"answer":"B","type":"single","explanation":"梯度下降沿负梯度方向迭代更新参数，目标是寻找损失函数的最小值。"},{"id":25,"stem":"图灵测试的含义是()","options":[{"key":"A","text":"图灵测试是测试人在与被测试者一个人和一台机器隔开的情况下,通过一些装置如键盘向被测试者随意提问。问过一些问题后，如果被测试者超过30%的答复不能使测试人确认出哪个是人、哪个是机器的回答,那么这台机器就通过了测试,并被认为具有人类智能。"},{"key":"B","text":"所谓的图灵测试就是指一个抽象的机器,它有一条无限长的纸带,纸带分成了一个一个的小方格,每个方格有不同的颜色。有一个机器头在纸带上移来移去。机器头有一组内部状态,还有一些固定的程序。"},{"key":"C","text":"图灵测试是一种用来混淆的技术,它希望将正常的可识别的信息转变为无法识别的信息。"},{"key":"D","text":"不存在图灵测试概念"}],"answer":"A","type":"single","explanation":"A 项是图灵测试的标准描述：超过 30% 的答复无法分辨回答者是人还是机器即算通过；B 项描述的是图灵机。"},{"id":26,"stem":"SVM是一种典型的()模型","options":[{"key":"A","text":"感知机"},{"key":"B","text":"神经网络"},{"key":"C","text":"二类分类"},{"key":"D","text":"聚类"}],"answer":"C","type":"single","explanation":"SVM（支持向量机）是经典的有监督二分类模型，寻找最大间隔分类超平面。"},{"id":27,"stem":"表达式1 > 0 and 5的值为（）。","options":[{"key":"A","text":"1"},{"key":"B","text":"5"},{"key":"C","text":"False"},{"key":"D","text":"True"}],"answer":"B","type":"single","explanation":"Python 中 1>0 为 True，and 运算返回最后参与判断的值：True and 5 的结果是 5。"},{"id":28,"stem":"下列哪类算法不属于个性化推荐（）。","options":[{"key":"A","text":"协同推荐"},{"key":"B","text":"基于内容的推荐"},{"key":"C","text":"关联规则推荐"},{"key":"D","text":"分类推荐"}],"answer":"D","type":"single","explanation":"常见个性化推荐算法有协同过滤、基于内容的推荐、关联规则推荐；「分类推荐」不是标准的推荐方法。"},{"id":29,"stem":"关于聚类说法正确是（）。","options":[{"key":"A","text":"聚类样本一定要有标签"},{"key":"B","text":"应该将所有特征数据作为聚类依据"},{"key":"C","text":"聚类的k值可以随意指定"},{"key":"D","text":"聚类质心就是各簇群特征的平均值"}],"answer":"D","type":"single","explanation":"聚类无需标签、k 值需合理设定、特征需适当选取；质心定义为簇内样本特征的平均值，D 项正确。"},{"id":30,"stem":"当消费者A购买了《机器学习》的书籍后,购物平台可能会优先推荐该消费者购买如下哪本书籍（）。","options":[{"key":"A","text":"《人工智能》"},{"key":"B","text":"《三体》"},{"key":"C","text":"《英汉词典》"},{"key":"D","text":"《论语》"}],"answer":"A","type":"single","explanation":"购买《机器学习》后，平台按内容相关性优先推荐同属人工智能领域的《人工智能》，这是基于内容的推荐。"},{"id":31,"stem":"下面哪一个不是聚类常用的算法（）。","options":[{"key":"A","text":"K均值算法"},{"key":"B","text":"AGNES 算法"},{"key":"C","text":"DIANA 算法"},{"key":"D","text":"SVM算法"}],"answer":"D","type":"single","explanation":"K 均值、AGNES、DIANA 都是聚类算法；SVM 是分类算法，不属于聚类。"},{"id":32,"stem":"两种以上（不含两种）的分类问题被称为（）。","options":[{"key":"A","text":"二分类"},{"key":"B","text":"多分类"},{"key":"C","text":"分类器"},{"key":"D","text":"归一化"}],"answer":"B","type":"single","explanation":"类别数超过两类（不含两类）的分类问题称为多分类问题。"},{"id":33,"stem":"CNN中用来完成分类的是（）。","options":[{"key":"A","text":"卷积层"},{"key":"B","text":"池化层"},{"key":"C","text":"全连接层"},{"key":"D","text":"ReLU函数"}],"answer":"C","type":"single","explanation":"CNN 中卷积层、池化层负责特征提取，全连接层综合特征并输出类别，完成分类。"},{"id":34,"stem":"分类器测试的作用是（）。","options":[{"key":"A","text":"获得检测目标的分类"},{"key":"B","text":"判断测试集样本选择是否合适"},{"key":"C","text":"判断测试集样本标注是否合适"},{"key":"D","text":"检验分类器的效果"}],"answer":"D","type":"single","explanation":"在测试样本上运行分类器，是为了检验分类器的效果（泛化性能）。"},{"id":35,"stem":"深度神经网络与基本神经网络的区别是（）。","options":[{"key":"A","text":"输入层节点数不同"},{"key":"B","text":"输出层节点数不同"},{"key":"C","text":"隐含层个数不同"},{"key":"D","text":"激活函数不同"}],"answer":"C","type":"single","explanation":"深度神经网络与基本（浅层）神经网络的主要区别在于隐含层的层数更多。"},{"id":36,"stem":"关于卷积层的说法，错误的是（）。","options":[{"key":"A","text":"卷积核的尺寸是由人为指定的"},{"key":"B","text":"卷积核的参数值是人为指定的"},{"key":"C","text":"卷积层可以作为神经网络的隐藏层"},{"key":"D","text":"特征图是为卷积层的最终输出"}],"answer":"B","type":"single","explanation":"卷积核的尺寸、个数是人为设定的超参数，但卷积核的参数值（权重）是通过训练学习得到的，B 项错误。"},{"id":37,"stem":"关于RFM模型的应用，说法错误的是（）。","options":[{"key":"A","text":"R、F、M是区分客户的三个重要指标"},{"key":"B","text":"这三个指标是基于原始数据统计出来的"},{"key":"C","text":"在具体场景应用RFM模型时,可以添加其它指标"},{"key":"D","text":"训练模型前样本不进行标准化处理也是可以的"}],"answer":"D","type":"single","explanation":"R、F、M 三个指标由原始数据统计得出，应用时也可扩展其他指标；但指标间量纲差异大，训练前通常需要标准化，D 项错误。"},{"id":38,"stem":"下列哪一种形式是最主要的信息载体（）。","options":[{"key":"A","text":"图像"},{"key":"B","text":"文字"},{"key":"C","text":"音频"},{"key":"D","text":"视频"}],"answer":"B","type":"single","explanation":"按教材说法，文字是最主要的信息载体。"},{"id":39,"stem":"在测试样本上执行分类模型,可以（）。","options":[{"key":"A","text":"区分正样本"},{"key":"B","text":"区分负样本"},{"key":"C","text":"生成预测结果"},{"key":"D","text":"生成分类模型"}],"answer":"C","type":"single","explanation":"在测试样本上执行分类模型，得到的是预测结果；生成分类模型是在训练样本上完成的。"},{"id":40,"stem":"计算机处理图像时的三原色是：","options":[{"key":"A","text":"红、黄、蓝"},{"key":"B","text":"红、绿、蓝"},{"key":"C","text":"红、黄、绿"},{"key":"D","text":"蓝、绿、黄"}],"answer":"B","type":"single","explanation":"光的三原色是红（R）、绿（G）、蓝（B）。"},{"id":41,"stem":"K均值聚类算法,属于（）。","options":[{"key":"A","text":"监督学习"},{"key":"B","text":"无监督学习"},{"key":"C","text":"半监督学习"},{"key":"D","text":"强化学习"}],"answer":"B","type":"single","explanation":"K 均值聚类处理无标签数据，属于无监督学习。"},{"id":42,"stem":"下面不属于人工智能研究基本内容的是（）。","options":[{"key":"A","text":"机器感知"},{"key":"B","text":"机器学习"},{"key":"C","text":"自动化"},{"key":"D","text":"机器思维"}],"answer":"C","type":"single","explanation":"人工智能研究的基本内容包括机器感知、机器学习、机器思维等；自动化属于传统控制领域。"},{"id":43,"stem":"有特征,无标签的机器学习是（）。","options":[{"key":"A","text":"监督学习"},{"key":"B","text":"半监督学习"},{"key":"C","text":"无监督学习"},{"key":"D","text":"强化学习"}],"answer":"C","type":"single","explanation":"有特征、无标签的机器学习是无监督学习。"},{"id":44,"stem":"在何种情况下神经网络模型被称为深度学习模型（）。","options":[{"key":"A","text":"加入更多层,使神经网络的层数增加"},{"key":"B","text":"有维度更高的数据"},{"key":"C","text":"当这是一个图形识别问题时"},{"key":"D","text":"以上都不正确"}],"answer":"A","type":"single","explanation":"当神经网络通过增加层数变得更深时，就称为深度学习模型。"},{"id":45,"stem":"机器学习中的从数据中学习通常不包含（）。","options":[{"key":"A","text":"监督学习"},{"key":"B","text":"强化学习"},{"key":"C","text":"非监督学习"},{"key":"D","text":"半监督学习"}],"answer":"B","type":"single","explanation":"强化学习通过与环境的交互获得奖励信号来学习，不同于监督、无监督、半监督这些直接从数据中学习的方式。"},{"id":46,"stem":"第三方库matplotlib的作用是（）。","options":[{"key":"A","text":"进行科学计算"},{"key":"B","text":"数据可视化"},{"key":"C","text":"制作图表"},{"key":"D","text":"人工智慧预测"}],"answer":"C","type":"single","explanation":"matplotlib 是 Python 的绘图库，主要作用是制作图表，实现数据可视化。"},{"id":47,"stem":"对于多层神经网络,BP（反向传播）算法的直接作用是（）。","options":[{"key":"A","text":"提供训练集、测试集样本"},{"key":"B","text":"加快训练权值参数和偏置参数"},{"key":"C","text":"提高神经网络特征表示精确度"},{"key":"D","text":"科学评价训练模型"}],"answer":"B","type":"single","explanation":"BP 算法通过误差反向传播更新各层的权值和偏置参数，加快网络训练。"},{"id":48,"stem":"池化层的作用不包括（）。","options":[{"key":"A","text":"解决卷积计算量过大的问题"},{"key":"B","text":"降低特征图的分辨率"},{"key":"C","text":"实现不同尺度特征的提取"},{"key":"D","text":"实现特征分类"}],"answer":"D","type":"single","explanation":"池化层通过下采样降低特征图分辨率、减少计算量并提取多尺度特征；特征分类由全连接层完成，不属于池化层的作用。"},{"id":49,"stem":"SVM的最优分界面是由（）决定的。","options":[{"key":"A","text":"支持向量"},{"key":"B","text":"所有样本"},{"key":"C","text":"多数样本"},{"key":"D","text":"少数样本"}],"answer":"A","type":"single","explanation":"SVM 的最优分类超平面仅由离超平面最近的样本——支持向量决定。"},{"id":50,"stem":"以下哪些不是人工智能概念的正确表述（）","options":[{"key":"A","text":"人工智能是为了开发一类计算机使之能够完成通常由人类所能做的事"},{"key":"B","text":"人工智能是研究和构建在给定环境下表现良好的智能体程序"},{"key":"C","text":"人工智能是通过机器或软件展现的智能"},{"key":"D","text":"人工智能将其定义为人类智能体的研究"}],"answer":"D","type":"single","explanation":"D 项「将其定义为人类智能体的研究」表述错误：人工智能研究的是人工（机器）智能体，而不是人类智能体。"},{"id":51,"stem":"有关分类器的构造和实施步骤描述错误的是：（）","options":[{"key":"A","text":"选定样本,将所有样本分成训练样本和测试样本两部分"},{"key":"B","text":"在训练样本上执行分类器算法,生成分类模型"},{"key":"C","text":"在训练样本上执行分类模型,生成预测结果"},{"key":"D","text":"根据预测结果,计算必要的评估指标,评估分类模型的性能。"}],"answer":"C","type":"single","explanation":"分类模型应在测试样本上执行以生成预测结果，而不是在训练样本上，C 项描述错误。"},{"id":52,"stem":"不属于家中的人工智能产品的有（）。","options":[{"key":"A","text":"智能音箱"},{"key":"B","text":"扫地机器人"},{"key":"C","text":"声控灯"},{"key":"D","text":"个人语音助手"}],"answer":"C","type":"single","explanation":"声控灯仅靠声音触发开关，不具备感知与智能决策能力，不属于家中的人工智能产品。"},{"id":53,"stem":"把样本所属的类型和样本对应起来被称为（）","options":[{"key":"A","text":"测试"},{"key":"B","text":"训练"},{"key":"C","text":"标注"},{"key":"D","text":"分类"}],"answer":"C","type":"single","explanation":"把样本所属的类别与样本对应起来的过程称为标注（打标签）。"},{"id":54,"stem":"发展出图像识别成功率超越人类的人工智能的主要因素有（）。","options":[{"key":"A","text":"计算力的提升"},{"key":"B","text":"资金的投入"},{"key":"C","text":"社会关注度提升"},{"key":"D","text":"人类专家规则的完善"}],"answer":"A","type":"single","explanation":"深度学习兴起的关键是大数据与 GPU 带来的计算力大幅提升，使图像识别成功率超越人类。"},{"id":55,"stem":"分类器是基于现有数据构造出一个模型或者函数，以将数据库中的数据映射到给定类别,从而可以应用于数据预测。常包含以下步骤:①在训练样本上执行分类器算法,生成分类模型。②在测试样本上执行分类模型，生成预测结果。③选定样本（包含正样本和负样本），将所有样本分成训练样本和测试样本。④根据预测结果,计算必要的评估指标,评估分类模型的性能。构造和实施分类器的正确顺序为()","options":[{"key":"A","text":"①②③④"},{"key":"B","text":"③①②④"},{"key":"C","text":"④①②③"},{"key":"D","text":"②③①④"}],"answer":"B","type":"single","explanation":"构造分类器的正确顺序：③选定样本并划分训练/测试集 → ①训练集上生成分类模型 → ②测试集上执行模型得预测结果 → ④计算评估指标。"},{"id":56,"stem":"支持向量机可以看作是具有一层隐藏层的神经网络。支持向量机的理论基础是()","options":[{"key":"A","text":"统计学"},{"key":"B","text":"生物神经学"},{"key":"C","text":"视觉生理学"},{"key":"D","text":"控制论"}],"answer":"A","type":"single","explanation":"SVM 建立在统计学习理论（VC 维、结构风险最小化）基础之上。"},{"id":57,"stem":"因:经常挑食;果：身材矮小。这组因、果之间属于()关系。","options":[{"key":"A","text":"完全相关"},{"key":"B","text":"不完全相关"},{"key":"C","text":"不相关"},{"key":"D","text":"完全不相关"}],"answer":"B","type":"single","explanation":"经常挑食与身材矮小之间存在关联但并非必然决定关系，属于不完全相关。"},{"id":58,"stem":"如果 a = 1, b = 2, c = 3,则表达式(a == b < c) == (a == b and b < c)的值为()。","options":[{"key":"A","text":"-1"},{"key":"B","text":"0"},{"key":"C","text":"False"},{"key":"D","text":"True"}],"answer":"D","type":"single","explanation":"Python 中链式比较 a==b<c 等价于 a==b and b<c，即 (1==2) and (2<3) 为 False；右侧 (a==b and b<c) 也为 False；False==False 的结果是 True。"},{"id":59,"stem":"一幅RGB模式的彩色图像，如果某像素点的三通道值R=255、G=255、B=255时,该像素点在彩色图像中显示的颜色是()。","options":[{"key":"A","text":"黑色"},{"key":"B","text":"白色"},{"key":"C","text":"红色"},{"key":"D","text":"绿色"}],"answer":"B","type":"single","explanation":"RGB 三个通道都为 255 时显示白色，都为 0 时显示黑色。"},{"id":60,"stem":"人工智能的研发和应用的政策,应该将()置于核心位置。","options":[{"key":"A","text":"道德"},{"key":"B","text":"人"},{"key":"C","text":"资本"},{"key":"D","text":"隐私"}],"answer":"B","type":"single","explanation":"人工智能研发与应用的政策应以「人」为核心，保障人的权益、尊严与安全。"},{"id":61,"stem":"无监督学习可完成什么任务()","options":[{"key":"A","text":"分类"},{"key":"B","text":"回归"},{"key":"C","text":"聚类"},{"key":"D","text":"分类、回归、聚类"}],"answer":"C","type":"single","explanation":"无监督学习处理无标签数据，典型任务是聚类。"},{"id":62,"stem":"以下哪个不是图像的基本运算","options":[{"key":"A","text":"点运算"},{"key":"B","text":"块运算"},{"key":"C","text":"代数运算"},{"key":"D","text":"逻辑运算"}],"answer":"B","type":"single","explanation":"图像的基本运算包括点运算、代数运算、几何运算、逻辑运算等；块运算不属于基本运算类型。"},{"id":63,"stem":"机器学习的主要特点是（）。","options":[{"key":"A","text":"通过各种算法从大数据中学习如何完成任务"},{"key":"B","text":"像人一样开展自主学习"},{"key":"C","text":"具有人类神经网络的功能"},{"key":"D","text":"能对真实世界中的事件做出决策和预测"}],"answer":"A","type":"single","explanation":"机器学习的主要特点是让计算机通过算法从数据（经验）中自动学习如何完成任务。"},{"id":64,"stem":"从某中学随机选取8名男生,其身高x(cm)和体重y (kg)的线性回归方程为y=0.849x-85.712,则身高172cm的男学生,由回归方程可以预报其体重()。","options":[{"key":"A","text":"为 60.316kg"},{"key":"B","text":"约为 60.316kg"},{"key":"C","text":"大于 60.316kg"},{"key":"D","text":"小于 60.316kg"}],"answer":"B","type":"single","explanation":"y=0.849×172−85.712≈60.316；回归方程给出的是预测（估计）值，所以表述为「约为 60.316kg」。"},{"id":65,"stem":"计算机显示器使用的颜色模型是","options":[{"key":"A","text":"HSV"},{"key":"B","text":"CMYK"},{"key":"C","text":"YUV"},{"key":"D","text":"RGB"}],"answer":"D","type":"single","explanation":"计算机显示器采用 RGB 加色模型。"},{"id":66,"stem":"人工智能是研究、开发用于模拟、延伸和扩展人的（）的理论、方法、技术及应用系统的一门新的技术科学。","options":[{"key":"A","text":"智能"},{"key":"B","text":"行为"},{"key":"C","text":"语言"},{"key":"D","text":"计算能力"}],"answer":"A","type":"single","explanation":"人工智能是研究、开发用于模拟、延伸和扩展人的「智能」的理论、方法、技术及应用系统的技术科学。"},{"id":67,"stem":"OpenCV库主要应用于（）领域的人工智能开发。","options":[{"key":"A","text":"计算机视觉和机器学习"},{"key":"B","text":"人脸识别"},{"key":"C","text":"深度神经网络"},{"key":"D","text":"图像处理"}],"answer":"A","type":"single","explanation":"OpenCV 主要应用于计算机视觉和机器学习领域的人工智能开发。"},{"id":68,"stem":"初始化采用随机分配的K均值算法,下面哪个顺序是正确的（）。①指定簇的数目；②随机分配簇的质心;③将每个数据点分配给最近的簇质心;④将每个点重新分配给最近的簇质心;⑤重新计算簇的质心；","options":[{"key":"A","text":"①②③⑤④"},{"key":"B","text":"①③②④⑤"},{"key":"C","text":"②①③④⑤"},{"key":"D","text":"以上都不是"}],"answer":"A","type":"single","explanation":"K 均值顺序：①确定簇数目 → ②随机初始化质心 → ③把各点分配到最近质心 → ⑤重新计算质心 → ④迭代重新分配，即①②③⑤④。"},{"id":69,"stem":"常用的图像分割方法不包括（）。","options":[{"key":"A","text":"基于边缘检测的方法"},{"key":"B","text":"基于阈值的方法"},{"key":"C","text":"基于区域的方法"},{"key":"D","text":"基于视觉观察的方法"}],"answer":"D","type":"single","explanation":"常用图像分割方法有基于边缘检测、基于阈值、基于区域的方法等；「基于视觉观察」不是计算机图像分割方法。"},{"id":70,"stem":"（）是指根据“物以类聚”原理,将本身没有类别的样本聚集成不同的组。","options":[{"key":"A","text":"聚类"},{"key":"B","text":"回归"},{"key":"C","text":"分类"},{"key":"D","text":"非监督学习"}],"answer":"A","type":"single","explanation":"把本身没有类别的样本按「物以类聚」原理聚成不同的组，称为聚类。"},{"id":71,"stem":"图灵测试的含义是（）。","options":[{"key":"A","text":"图灵测试是测试人在与被测试者一个人和一台机器隔开的情况下,通过一些装置（如键盘）向被测试者随意提问。问过一些问题后，如果被测试者超过30%的答复不能使测试人确认出哪个是人、哪个是机器的回答,那么这台机器就通过了测试,并被认为具有人类智能。"},{"key":"B","text":"所谓的图灵测试就是指一个抽象的机器,它有一条无限长的纸带,纸带分成了一个一个的小方格,每个方格有不同的颜色。有一个机器头在纸带上移来移去。机器头有一组内部状态,还有一些固定的程序。"},{"key":"C","text":"图灵测试是一种用来混淆的技术,它希望将正常的可识别的信息转变为无法识别的信息。"},{"key":"D","text":"不存在图灵测试概念。"}],"answer":"A","type":"single","explanation":"A 项是图灵测试的标准描述：超过 30% 的答复无法分辨回答者是人还是机器即算通过；B 项描述的是图灵机。"},{"id":72,"stem":"无需棋谱即可自学围棋的人工智能是（）","options":[{"key":"A","text":"AlphaGo Fan"},{"key":"B","text":"AlphaGo Lee"},{"key":"C","text":"AlphaGo Master"},{"key":"D","text":"AlphaGo Zero"}],"answer":"D","type":"single","explanation":"AlphaGo Zero 不依赖人类棋谱，通过自我对弈从零开始学习围棋。"},{"id":73,"stem":"CNN的基本结构不包括（）。","options":[{"key":"A","text":"卷积层"},{"key":"B","text":"前向池化层"},{"key":"C","text":"反向池化层"},{"key":"D","text":"全连接层"}],"answer":"C","type":"single","explanation":"CNN 基本结构包括卷积层、池化层（下采样）和全连接层，不存在「反向池化层」。"},{"id":74,"stem":"在人工智能的三次浪潮中，第三次浪潮是以（）为代表。","options":[{"key":"A","text":"聊天机器人"},{"key":"B","text":"专家系统"},{"key":"C","text":"人工神经网络"},{"key":"D","text":"AlphaGo"}],"answer":"D","type":"single","explanation":"人工智能第三次浪潮以深度学习为代表，标志性事件是 AlphaGo 战胜人类棋手。"},{"id":75,"stem":"关于视频的说法不正确的是","options":[{"key":"A","text":"视频是基于“视觉暂留”现象"},{"key":"B","text":"视频是图像序列"},{"key":"C","text":"我们常见的视频一般是20帧/秒"},{"key":"D","text":"视频是离散的"}],"answer":"C","type":"single","explanation":"常见视频帧率是 24、25、30 帧/秒等，20 帧/秒不是常见标准，C 项说法不正确。"},{"id":76,"stem":"要想让机器具有智能,必须让机器具有知识。因此,在人工智能中有一个研究领域,主要研究计算机如何自动获取知识和技能,实现自我完善,这门研究分支学科叫（）。","options":[{"key":"A","text":"专家系统"},{"key":"B","text":"机器学习"},{"key":"C","text":"神经网络"},{"key":"D","text":"模式识别"}],"answer":"B","type":"single","explanation":"研究计算机如何自动获取知识和技能、实现自我完善的分支学科是机器学习。"},{"id":77,"stem":"衡量聚类效果好坏的主要依据是（）。","options":[{"key":"A","text":"各类之间的界限明显"},{"key":"B","text":"各样本离各自质心之和最小"},{"key":"C","text":"类别之间的协方差越大越好"},{"key":"D","text":"同类样本紧促,不同类样本相距远"}],"answer":"D","type":"single","explanation":"好的聚类应满足「类内紧凑、类间分离」：同类样本紧促，不同类样本相距远。"},{"id":78,"stem":"机器学习可以从以下两种途径来进行学习（）。","options":[{"key":"A","text":"数据、行动"},{"key":"B","text":"数据、图片"},{"key":"C","text":"经验、图片"},{"key":"D","text":"行动、经验"}],"answer":"A","type":"single","explanation":"机器学习的两条主要途径：从数据（经验样本）中学习和从行动（与环境交互试错）中学习。"},{"id":79,"stem":"下列哪一个是“分类”任务的准确描述（）。","options":[{"key":"A","text":"预测每个项目实际的值"},{"key":"B","text":"对每个项目进行排序"},{"key":"C","text":"为每个项目分配一个类别"},{"key":"D","text":"发现每个空间中输入的排布"}],"answer":"C","type":"single","explanation":"分类任务是为每个项目（样本）分配一个类别标签。"},{"id":80,"stem":"关于百度PaddleHub错误的说法是。","options":[{"key":"A","text":"它是一个预训练模型管理工具,支持一键预测"},{"key":"B","text":"它涵盖了图像分类、目标检测、词法和情感分析等许多主流模型"},{"key":"C","text":"它有不同的版本,用户在安装时可以指定具体的版本"},{"key":"D","text":"它的使用要有PaddlePaddle的支持"}],"answer":"D","type":"single","explanation":"A、B、C 都是 PaddleHub 的正确描述；按本题标准答案，D 项「使用要有 PaddlePaddle 的支持」表述不正确。"},{"id":81,"stem":"关于人工智能研究范式的连接主义,相关论述不正确的是（）","options":[{"key":"A","text":"连接主义原理是模拟大脑神经网络及神经网络间的连接机制与学习算法。"},{"key":"B","text":"连接主义理论认为思维基本是神经元、人脑不同于电脑,并提出连接主义的大脑工作模式。"},{"key":"C","text":"连接主义起源于仿生学和人脑模型的研究。"},{"key":"D","text":"连接主义学派的代表人物有麦克洛克Warren S. McCulloch、皮茨Walter H. Pitts, Hopfield、布鲁克斯 Brooks、纽厄尔 Newell。"}],"answer":"D","type":"single","explanation":"连接主义代表人物有麦克洛克、皮茨、霍普菲尔德等；布鲁克斯是行为主义代表，纽厄尔是符号主义代表，D 项论述不正确。"},{"id":82,"stem":"在机器学习领域,分类的目标是指（）。","options":[{"key":"A","text":"将具有相似特征的对象聚集"},{"key":"B","text":"将具有相似形状的对象聚集"},{"key":"C","text":"将具有相似值的对象聚集"},{"key":"D","text":"将具有相似名称的对象聚集"}],"answer":"A","type":"single","explanation":"分类的目标是把具有相似特征的对象聚集到同一类别中。"},{"id":83,"stem":"在Jupyter notebook中执行当前单元代码并在下方添加一个新单元的快捷键是（）。","options":[{"key":"A","text":"Enter"},{"key":"B","text":"Shift+Enter"},{"key":"C","text":"Ctrl+Enter"},{"key":"D","text":"Alt+Enter"}],"answer":"B","type":"single","explanation":"Jupyter Notebook 中 Shift+Enter 执行当前单元并在下方插入一个新单元。"},{"id":84,"stem":"制作人脸动态表情包时，图像拉伸技术中不需要设置的变量有（）。","options":[{"key":"A","text":"起点"},{"key":"B","text":"位移"},{"key":"C","text":"半径"},{"key":"D","text":"像素值"}],"answer":"D","type":"single","explanation":"人脸表情包制作中图像拉伸（液化）需要设置起点、位移、半径等参数；像素值是图像自身属性，无需设置。"},{"id":85,"stem":"关于人工智能的概念，下列表述正确的有（）。","options":[{"key":"A","text":"人工智能可以替代人类做一切事情"},{"key":"B","text":"任何计算机程序都具有人工智能"},{"key":"C","text":"针对特定的任务,人工智能程序都具有自主学习的能力"},{"key":"D","text":"人工智能程序和人类具有相同的思考方式"}],"answer":"C","type":"single","explanation":"AI 不能替代人类一切、并非任何程序都算 AI、思考方式也与人类不同；针对特定任务的 AI 程序具有自主学习能力，C 项正确。"},{"id":86,"stem":"以下叙述正确的是（）。","options":[{"key":"A","text":"continue语句的作用是结束整个循环的执行"},{"key":"B","text":"只能在循环体内使用break语句"},{"key":"C","text":"在循环体内使用break语句或continue语句的作用相同"},{"key":"D","text":"从多层循环嵌套中退出时,可以使用break或continue语句"}],"answer":"BD","type":"multiple","explanation":"A 错：continue 结束本次循环进入下一轮，不是结束整个循环；B 对：break 在循环体内使用；C 错：break 是跳出循环、continue 是跳过本次迭代，作用不同；D 对：多层嵌套循环中可用 break/continue 退出当前层。"},{"id":87,"stem":"人工智能是通过机器来模拟人类认知能力的技术,模拟智能的行为包括()。","options":[{"key":"A","text":"感知"},{"key":"B","text":"学习"},{"key":"C","text":"推理"},{"key":"D","text":"决策"},{"key":"E","text":"飞行"}],"answer":"ABCD","type":"multiple","explanation":"模拟人类智能的行为包括感知、学习、推理、决策；飞行是物理运动能力，不属于智能行为。"},{"id":88,"stem":"下列哪些是词袋模型存在的缺陷。","options":[{"key":"A","text":"随着词典规模越来越大,词袋模型维度变得越来越大"},{"key":"B","text":"从词袋模型得到的词向量不能反映词与词之间的关系"},{"key":"C","text":"模型有效值分布越来越稀疏,计算需求会越来越高,而计算效率会越来越低。"},{"key":"D","text":"会带来维度灾难"}],"answer":"ABCD","type":"multiple","explanation":"词袋模型随词典增大维度爆炸（A）、词向量无法反映词间语义关系（B）、表示越来越稀疏导致计算效率降低（C）、带来维度灾难（D）。"},{"id":89,"stem":"有关浅层神经网络的说法正确的是()。","options":[{"key":"A","text":"各神经元分层排列"},{"key":"B","text":"神经元与前一层及后一层的神经元相连"},{"key":"C","text":"是一种单向多层结构"},{"key":"D","text":"同一层的神经元之间没有互相连接"}],"answer":"ACD","type":"multiple","explanation":"浅层神经网络中神经元分层排列（A）、是单向多层结构（C）、同一层神经元之间无连接（D）均正确；B 项「与前一层及后一层相连」不是浅层网络的准确描述。"},{"id":90,"stem":"K均值聚类算法的过程包括()。","options":[{"key":"A","text":"随机划分样本为若干类"},{"key":"B","text":"找到每一类的聚类中心"},{"key":"C","text":"检查是否有样本违反聚类目标"},{"key":"D","text":"将违反的样本划分到最近的聚类中心"},{"key":"E","text":"建立分类相册"}],"answer":"ABCD","type":"multiple","explanation":"K 均值聚类过程：随机划分样本（A）→ 找到每类聚类中心（B）→ 检查是否有样本违反聚类目标（C）→ 把违反的样本划分到最近的中心（D）；「建立分类相册」不是 K 均值步骤。"},{"id":91,"stem":"下列哪些属于词法分析的范畴","options":[{"key":"A","text":"分词"},{"key":"B","text":"词性标注"},{"key":"C","text":"命名实体识别"},{"key":"D","text":"新词发现"}],"answer":"ABCD","type":"multiple","explanation":"词法分析包括分词、词性标注、命名实体识别、新词发现等。"},{"id":92,"stem":"下列技术属于自然语言处理范畴的有哪些。","options":[{"key":"A","text":"机器翻译"},{"key":"B","text":"字典查询"},{"key":"C","text":"相似度检测"},{"key":"D","text":"摘要抽取"}],"answer":"ABCD","type":"multiple","explanation":"机器翻译、字典查询、相似度检测、摘要抽取都属于自然语言处理范畴。"},{"id":93,"stem":"小Q弟弟聪明好学,下列哪些功能是它能够完成的。","options":[{"key":"A","text":"教他说话"},{"key":"B","text":"翻译英语"},{"key":"C","text":"解释成语"},{"key":"D","text":"网上订餐"}],"answer":"ABCD","type":"multiple","explanation":"小 Q 弟弟具备教说话、翻译英语、解释成语、网上订餐等功能，本题全选。"},{"id":94,"stem":"所谓的命名实体包括哪些？","options":[{"key":"A","text":"人名"},{"key":"B","text":"地名"},{"key":"C","text":"机构名"},{"key":"D","text":"时间"}],"answer":"ABCD","type":"multiple","explanation":"命名实体包括人名、地名、机构名、时间等。"},{"id":95,"stem":"依据自然语言是处理系统的输入还是输出，自然语言处理完成的功能可以划分为以下两类（）。","options":[{"key":"A","text":"自然语言表达"},{"key":"B","text":"自然语言生成"},{"key":"C","text":"自然语言理解"},{"key":"D","text":"自然语言读写"}],"answer":"BC","type":"multiple","explanation":"按输入/输出划分：输入为自然语言的是自然语言理解，输出为自然语言的是自然语言生成。"},{"id":96,"stem":"人工智能赋能行业（）。","options":[{"key":"A","text":"智慧城市"},{"key":"B","text":"智慧客服"},{"key":"C","text":"遥感影像"},{"key":"D","text":"智慧农业"},{"key":"E","text":"智慧医疗"}],"answer":"ABCDE","type":"multiple","explanation":"人工智能赋能行业包括智慧城市、智慧客服、遥感影像、智慧农业、智慧医疗等。"},{"id":97,"stem":"下列哪些是基于词典的分词方法的缺陷。","options":[{"key":"A","text":"简单易行"},{"key":"B","text":"切分正确率不高"},{"key":"C","text":"开发周期短"},{"key":"D","text":"歧义消解的能力差"}],"answer":"BD","type":"multiple","explanation":"基于词典的分词方法简单易行、开发周期短是其优点（A、C），缺点是切分正确率不高（B）且歧义消解能力差（D）。"},{"id":98,"stem":"常见的语义表示包括（）等表示方法。","options":[{"key":"A","text":"一阶逻辑表示"},{"key":"B","text":"语义网络表示"},{"key":"C","text":"基于框架的表示"},{"key":"D","text":"基于神经网络的方法"}],"answer":"ABC","type":"multiple","explanation":"常见的语义表示方法包括一阶逻辑表示、语义网络表示、基于框架的表示等；基于神经网络的方法属于分布式表示（嵌入），不在教材列举之列。"},{"id":99,"stem":"人工智能发展的三个要素,包括（）。","options":[{"key":"A","text":"算法"},{"key":"B","text":"算力"},{"key":"C","text":"网络"},{"key":"D","text":"数据"},{"key":"E","text":"电脑"}],"answer":"ABD","type":"multiple","explanation":"人工智能发展的三个要素：算法、算力、数据。"},{"id":100,"stem":"人工智能有哪些应用领域（）。","options":[{"key":"A","text":"计算机视觉"},{"key":"B","text":"语音识别"},{"key":"C","text":"自然语言处理"},{"key":"D","text":"无人驾驶"},{"key":"E","text":"虚拟现实"}],"answer":"ABCDE","type":"multiple","explanation":"人工智能应用领域包括计算机视觉、语音识别、自然语言处理、无人驾驶、虚拟现实等。"}],"knowledge":[{"id":"qa","title":"热身问答","content":"ChatGPT 是做什么领域应用的？——智能机器人 / 自然语言处理。\nAI 是什么时候诞生的？——1956 年的达特茅斯会议，10 人参加（麦卡锡、明斯基、香农、罗切斯特），此后人工智能成为独立的研究学科。"},{"id":"ch1","title":"第一章 绪论","content":"了解人工智能的研究方向（对应课本各章节）。\n人工智能的定义：是关于知识的科学，包括知识的表示、获取和应用。知识的基本单位、核心是概念；知识是智能的基础；知识是把有关信息关联在一起所形成的信息结构。\n三大流派：\n① 符号主义（指名功能）：物理符号系统假设、图灵测试、中文屋实验——指出按符号主义实现的人工智能不等同于人的智能。主要成就：机器证明、知识表示、专家系统和知识工程。挑战：概念组合爆炸、命题组合悖论（柯里悖论）、知识难以提取；算法：蒙特卡罗树搜索。\n② 连接主义（指心）：物理基础坚实，代表人物麦克洛克、皮茨、霍普菲尔德；缸中之脑实验；神经网络与深度学习。挑战：不清楚人脑表示概念的机制。\n③ 行为主义（指物）：代表作六足爬行机器人；算法：强化学习；只对环境做出正确反应。"},{"id":"ch2","title":"第二章 概念表示","content":"概念是人工智能的数据结构。组成：概念名、内涵（用命题表示，即非真即假的陈述句）、外延（由概念指称的具体实例组成，外部可观可测）。\n合取 ∧：「p 并且 q」，同真为真。\n析取 ∨：「p 或者 q」，同假为假，相容或。\n蕴涵 →：「如果 p 则 q」，p 为真 q 为假时 p→q 为假；「只要 p 就 q、因为 p 所以 q、p 仅当 q、只有 q 才 p、除非 q 否则非 p」。\n等价 ↔：相同即为真。"},{"id":"ch3","title":"第三章 知识表示","content":"知识的特性：相对正确性、不正确性（由随机性、模糊性、经验、不完全性引起）、可表示性与可利用性。\n知识表示：概念（将人类知识形式化或模型化），目的（让计算机存储和应用人类的知识）。\n产生式（规则）表示法（1943）：确定性规则 IF P THEN Q（P 为前提，Q 为结论或操作）；不确定性规则（前件 + 置信度）；确定性事实（对象，属性，值）如 (Li, Age, 40)、(Friend, Li, Wang)；不确定事实（…，…，置信度）。\n产生式系统组成：规则库、综合数据库（事实库/上下文/黑板）、控制系统（推理机）。优点：自然性、模块性、有效性、清晰性；缺点：效率不高，不能表达结构性知识。\n框架表示法（重点）：美国明斯基提出框架理论；框架是一种描述所论对象（事务、事件或概念）属性的数据结构（槽、侧面）。特点：结构性、继承性（槽值可继承）、自然性。"},{"id":"ch4","title":"第四章 知识图谱","content":"知识图谱：描述真实世界中存在的各种实体、概念和它们之间的关系。每个实体或概念用全局唯一确定的 ID 标识；属性值对（AVP）刻画实体内在特性；关系连接两个实体。\n本体：语义 Web、语义搜索、知识工程的基础；特征：概念化、形式化、精确性、共享性；组成：概念、关系、函数、公理、实例。\n语义网络：以个体为中心组织知识（实例联系 ISA、泛化联系 AKO、聚集联系 Part-of、属性联系）；以谓词或关系为中心（标注 DIS 表示析取、省略表示合取、DEG 表示多个关系的否定）。\nXML：使用标签组织互联网信息内容的标记语言，标签不固定、可扩展；构成元素：标签、元素、属性。\nRDF：2004 年成为 W3C 标准，包含资源、属性、陈述；主语和宾语为节点，关系为有向边。\nOWL：属性刻画（定义域和值域、子属性、属性的不同特性）。\n知识图谱构建：知识抽取（半/非结构化数据）→ 实体抽取（NLPIR 系统）→ 关系抽取 → 知识表示 → 知识融合 → 实体对齐 → 知识更新（模式层、数据层）→ 知识推理。\n生命周期：知识建模/获取/管理/赋能。知识在数据中的分布特点：多媒体、隐蔽、分布、异构、海量。"},{"id":"ch5","title":"第五章 搜索技术","content":"图搜索问题：通过图找到一条从初始状态到目标状态的路径。非路径上的状态越少，搜索效率越高。\n深度优先搜索：深度节制、强制回溯。\n广度优先：深度最浅、一定找到最优解、保留已有搜索结果、存储空间大。\n启发式搜索 A 算法：f(n)=g(n)+h(n)，n 为待评价节点，g(n) 为从初始节点到 n 的最佳路径耗散值的估计值，h(n) 为从节点 n 到目标节点最佳路径耗散值的估计值（启发函数）。"},{"id":"ch6","title":"第六章 群智能算法","content":"遗传算法：基本原则要素——具体参数编码、初始群体的设定、适应度函数的设计、遗传操作设计、控制参数设定。操作：选择、交叉、变异（对选择交叉过程中可能丢失的遗传基因进行修复和补充）。轮盘赌算法 RWS。"},{"id":"ch7","title":"第七章 机器学习","content":"任何通过数据训练的学习算法都属于机器学习，利用经验改善系统自身的性能。\n监督学习：已知输入和输出；任务：①建立将输入准确映射到输出的模型；②给模型输入新值能预测出对应输出。\nK-近邻算法（KNN，最简单的分类算法）：优点——简单易实现、支持多分类、无需训练；缺点——对 K 敏感、计算量大。\n决策树构造：①特征选择 ②决策树生成 ③剪枝；策略：分而治之。停止条件：a. 当前节点样本全属同一类别；b. 当前属性集为空（样本在所有属性上取值相同）；c. 当前节点样本集合为空。信息增益：剪枝方法和程度对泛化性能影响显著。\n无监督学习：分类事先确定有哪些类别、每个数据有标签；聚类：数据没有标签，根据算法将相似数据聚到一类，优点是不需大量标注数据。\nK-means 步骤：①适当选择 K 个初始簇中心；②对任意样本计算到 K 个中心的距离，归到距离最短的中心所在簇；③利用均值方法更新 K 个簇中心；④判断终止条件，满足则结束，否则 t=t+1 返回第②步。"},{"id":"ch8","title":"第八章 人工神经网络与深度学习","content":"ANN：用大量简单处理单元经广泛连接组成的人工网络；知识表示是隐式的。结构：前馈型、反馈型。神经元标准数学模型：加权求和、线性动态系统、非线性函数映射。\nBP 神经网络：从输入到输出的非线性映射，多层前馈网络；信号前向传播、误差反向传播；三层 BP 网络可以任意精度逼近给定的连续函数。\nCNN：C 层为特征提取层（卷积层），S 层是特征映射层（下采样层），每个 C 层紧跟着一个 S 层。\nGAN：生成对抗网络。"},{"id":"ch9","title":"第九章 专家系统","content":"定义：一种智能的计算机程序，用知识和推理来解决只有专家才能解决的复杂问题。以知识库（存储领域知识和事实，一般用产生式规则表示）和推理机（利用知识进行推理的执行结构）为核心，可处理非确定性问题。\n基本结构：①人机交互界面；②知识获取（专家系统与知识工程师的交互接口）；③动态数据库（工作存储区：初始条件、已知事实、中间结果、最终结果）；④解释器（Why 解释、How 解释）。\n推理方法：正向推理（数据驱动）、逆向推理（目标驱动）。\n非确定性推理：可信度方法（CF）IF A THEN B CF(B,A)，CF 取 [-1,1]。\n骨架型工具：灵活性不够。"},{"id":"ch10","title":"第十章 计算机视觉","content":"高层理解的交叉学科：用机器自动实现人类视觉系统的功能（图像/视频的获取、处理、分析和理解）。\n与相关学科的关系：数字图像处理（较低级，输入输出多为图像）；模式识别（以图像为输入的模式识别多属 CV 范围）；机器学习（提供分析识别和理解的方法工具）；计算机图形学（研究「正」问题——从模型生成图像，CV 研究「反」问题——从图像解析模型）。\n像素由亮度值表示 [0,255]；RGBD 图像中 D 表达深度。\n函数 y=F(x)：y 为类别标签→分类问题（场景、物体、精细物体分类、人脸识别）；y 为连续变量/向量/矩阵→回归（距离估计、目标检测、语义分割）。\n流程：图像预处理 p（目标对齐、几何归一化）→ 特征设计与提取 q（全局特征：傅里叶频谱、GIST；局部特征：SIFT、SURF、HOG、LBP、Gabor）→ 特征汇聚或变换 h → 分类器/回归器 g 的设计与训练。\nLBP 只关注中心像素与邻域像素的关系；模式：均衡（0/1 串中最多 2 次 01/10 跳变）与非均衡（被强制归为一类，共 59 种）。\n基于深度模型的目标检测：R-CNN；全卷积网络：FCN。LBP 的计算过程要会算。"},{"id":"ch11","title":"第十一章 自然语言处理","content":"从自然语言到机器内部的一个映射。人工智能分为：运算智能、感知智能、认知智能（语言理解、知识和推理）、创造智能。\n基本任务：分词模块、词性标注、依存句法分析、命名实体识别。\nWordNet 词库（95600 个词形和词义，分为 n/v/adj/adv 虚词）。\njieba 分词：精确模式、全模式、搜索引擎模式。\n对话系统：对话理解（DBN/RNN/CNN）、对话管理、回复生成。\n聊天机器人：规则、检索、生成。智能问答：文法、深度学习、答案排序。"},{"id":"ch12","title":"第十二章 语音处理","content":"声音：频率 20Hz~30KHz，强度 -5dB~130dB。物理基础：音高（频率、振动次数）、音强（振幅）、音长（振动持续时间）、音色（音质）。\n情感：离散、维度；六类——生气、厌恶、恐惧、高兴、悲伤、惊讶。\n语音特征：韵律特征（语速、能量、基频，辨别能力较强）、音质特征（呼吸声、明亮度、特征峰）、频率特征（线性谱特征、倒谱特征）。\n梅尔频率倒谱系数（MFCC）、隐马尔科夫链。\n语音合成：文本预处理、文本规范化、自动分词、自动转换、韵律处理。"}]};
+</script>
+<script>
+"use strict";
+(function(){
+const Q = QUIZ.questions, META = QUIZ.meta, KNOW = QUIZ.knowledge;
+const $ = s => document.querySelector(s);
+const views = {home:$('#view-home'), practice:$('#view-practice'), exam:$('#view-exam'), result:$('#view-result'), knowledge:$('#view-knowledge')};
+function show(name){ Object.entries(views).forEach(([k,v])=>v.classList.toggle('hidden', k!==name)); window.scrollTo({top:0,behavior:'smooth'}); }
+
+/* ---------- 工具 ---------- */
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),1800); }
+function setEq(a,b){ if(a.length!==b.length) return false; const sb=[...b].sort().join(''); return [...a].sort().join('')===sb; }
+function answerOf(q){ return q.answer.split(''); }
+
+/* ---------- 练习模式 ---------- */
+const P = { order:[], idx:0, sel:new Set(), judged:{}, finished:false, seq:true };
+const LS_KEY='ai_quiz_practice_v1';
+function saveP(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({order:P.order,idx:P.idx,judged:P.judged,seq:P.seq,finished:P.finished})); }catch(e){} }
+function loadP(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)||'null'); }catch(e){ return null; } }
+function clearP(){ try{ localStorage.removeItem(LS_KEY); }catch(e){} }
+
+function startPractice(seq, resume){
+  const saved = resume ? loadP() : null;
+  if(saved && saved.order && saved.order.length===Q.length){
+    P.order=saved.order; P.idx=Math.min(saved.idx,Q.length-1); P.judged=saved.judged||{}; P.seq=saved.seq; P.finished=!!saved.finished;
+  }else{
+    P.order = seq ? Q.map(q=>q.id) : shuffle(Q.map(q=>q.id));
+    P.idx=0; P.judged={}; P.finished=false; P.seq=seq;
+  }
+  P.sel=new Set();
+  if(P.finished){ renderPracticeSummary(); } else { renderPractice(); }
+  show('practice');
+}
+function curP(){ return Q.find(q=>q.id===P.order[P.idx]); }
+
+function renderPractice(){
+  const q=curP(), total=P.order.length, done=Object.keys(P.judged).length;
+  $('#p-progress').style.width = (P.idx/total*100)+'%';
+  $('#p-progress-text').textContent = `第 ${P.idx+1} / ${total} 题 · 已判 ${done}`;
+  $('#p-qno').textContent = `题库第 ${q.id} 题`;
+  const badge=$('#p-badge');
+  badge.textContent = q.type==='multiple' ? '多选题（可多选）' : '单选题';
+  badge.className = 'badge ' + q.type;
+  $('#p-stem').textContent = q.stem;
+  const wrap=$('#p-opts'); wrap.innerHTML='';
+  P.sel=new Set();
+  const jd=P.judged[q.id];
+  q.options.forEach(o=>{
+    const div=document.createElement('div');
+    div.className='opt'; div.dataset.key=o.key;
+    div.innerHTML=`<span class="key">${o.key}</span><span class="txt">${o.text}</span><span class="mark"></span>`;
+    div.addEventListener('click',()=>{
+      if(jd) return; // 已判分锁定
+      if(q.type==='single'){ P.sel=new Set([o.key]); }
+      else { P.sel.has(o.key) ? P.sel.delete(o.key) : P.sel.add(o.key); }
+      wrap.querySelectorAll('.opt').forEach(el=>el.classList.toggle('selected', P.sel.has(el.dataset.key)));
+    });
+    wrap.appendChild(div);
+  });
+  // 已判分：恢复状态并染色
+  const fb=$('#p-feedback'), ex=$('#p-explain');
+  fb.classList.remove('show','ok','bad'); ex.classList.remove('show');
+  $('#p-confirm').classList.remove('hidden'); $('#p-next').classList.add('hidden');
+  if(jd){
+    const ans=answerOf(q);
+    wrap.querySelectorAll('.opt').forEach(el=>{
+      const k=el.dataset.key, isAns=ans.includes(k), isSel=jd.sel.includes(k);
+      el.classList.add('locked');
+      el.querySelector('.mark').textContent = isAns ? '✓' : (isSel ? '✗' : '');
+      if(isAns) el.classList.add('correct');
+      else if(isSel) el.classList.add('wrong');
+      else el.classList.add('dim');
+    });
+    showJudge(q, jd.correct, jd.sel);
+    $('#p-confirm').classList.add('hidden'); $('#p-next').classList.remove('hidden');
+    $('#p-next').textContent = P.idx>=total-1 ? '完成练习 🎉' : '下一题 →';
+  }
+}
+function showJudge(q, correct, sel){
+  const fb=$('#p-feedback'), ex=$('#p-explain');
+  fb.classList.add('show', correct?'ok':'bad');
+  fb.innerHTML = correct ? '✓ 回答正确！' : `✗ 回答错误 · 正确答案：<b>${q.answer.split('').join('、')}</b>`;
+  $('#p-explain-text').textContent = q.explanation;
+  ex.classList.add('show');
+}
+$('#p-confirm').addEventListener('click',()=>{
+  const q=curP();
+  if(P.sel.size===0){ toast(q.type==='multiple'?'请先选择答案':'请先选择答案'); return; }
+  const ans=answerOf(q), sel=[...P.sel].sort();
+  const correct = q.type==='single' ? sel[0]===ans[0] : setEq(sel,ans);
+  P.judged[q.id]={sel, correct};
+  saveP();
+  renderPractice();
+});
+$('#p-next').addEventListener('click',()=>{
+  if(P.idx < P.order.length-1){ P.idx++; P.sel=new Set(); saveP(); renderPractice(); }
+  else { P.finished=true; saveP(); renderPracticeSummary(); }
+});
+function renderPracticeSummary(){
+  const total=P.order.length;
+  const rows=P.order.map(id=>{ const q=Q.find(x=>x.id===id); const jd=P.judged[id]; return {q,jd}; });
+  const judged=rows.filter(r=>r.jd), right=judged.filter(r=>r.jd.correct).length;
+  $('#p-progress').style.width='100%';
+  $('#p-progress-text').textContent=`共 ${total} 题 · 已判 ${judged.length}`;
+  $('#p-qno').textContent='练习完成 🎉';
+  $('#p-badge').textContent = right===total ? '全对，太强了！' : '继续加油！';
+  $('#p-stem').innerHTML = `共作答 <b>${judged.length}</b> / ${total} 题，答对 <b style="color:var(--ok)">${right}</b> 题，正确率 <b>${judged.length?Math.round(right/judged.length*100):0}%</b>。<br><span style="font-size:14px;color:var(--ink-2)">下方是错题回顾，点开每题可再看一遍解析。</span>`;
+  $('#p-opts').innerHTML='';
+  $('#p-feedback').classList.remove('show'); $('#p-explain').classList.remove('show');
+  $('#p-confirm').classList.add('hidden'); $('#p-next').classList.add('hidden');
+  const wrap=$('#p-opts');
+  wrap.style.marginTop='16px';
+  rows.filter(r=>r.jd && !r.jd.correct).forEach(r=>{
+    const div=document.createElement('div');
+    div.className='review-item';
+    div.innerHTML=`<div class="rv-no">题库第 ${r.q.id} 题</div><div class="rv-stem">${r.q.stem}</div>
+      <div class="rv-row">
+        <span class="rv-tag mine">你的答案：${r.jd.sel.join('、')||'未选'}</span>
+        <span class="rv-tag right">正确答案：${r.q.answer.split('').join('、')}</span>
+      </div><div class="explain" style="display:block;margin-top:10px"><div class="t">💡 解析</div><div class="c">${r.q.explanation}</div></div>`;
+    wrap.appendChild(div);
+  });
+  if(!rows.filter(r=>r.jd && !r.jd.correct).length){
+    const div=document.createElement('div');
+    div.className='review-item';
+    div.innerHTML=`<div class="rv-stem" style="text-align:center;color:var(--ok);font-weight:800">🎉 没有错题，全部答对！</div>`;
+    wrap.appendChild(div);
+  }
+  const act=document.createElement('div');
+  act.className='actions';
+  act.style.marginTop='18px';
+  act.innerHTML=`<button class="btn btn-primary" id="p-restart">重新练习（顺序）</button>
+    <button class="btn btn-soft" id="p-restart-rnd">随机顺序再来</button>
+    <button class="btn btn-soft" id="p-back">返回首页</button>`;
+  wrap.appendChild(act);
+  $('#p-restart').addEventListener('click',()=>{ clearP(); startPractice(true); });
+  $('#p-restart-rnd').addEventListener('click',()=>{ clearP(); startPractice(false); });
+  $('#p-back').addEventListener('click',()=>show('home'));
+}
+
+/* ---------- 考试模式 ---------- */
+const E = { picked:[], idx:0, answers:{} };
+function startExam(){
+  const singles=shuffle(Q.filter(q=>q.type==='single')).slice(0,17);
+  const multis=shuffle(Q.filter(q=>q.type==='multiple')).slice(0,3);
+  E.picked=shuffle([...singles,...multis]);
+  E.idx=0; E.answers={};
+  show('exam'); renderExam();
+}
+function renderExam(){
+  const q=E.picked[E.idx], total=E.picked.length;
+  const answered=Object.keys(E.answers).filter(k=>(E.answers[k]||[]).length>0).length;
+  $('#e-progress').style.width=(answered/total*100)+'%';
+  $('#e-progress-text').textContent=`已答 ${answered} / ${total} 题`;
+  $('#e-qno').textContent=`第 ${E.idx+1} / ${total} 题 · 本题 ${Math.round(100/total)} 分`;
+  const badge=$('#e-badge');
+  badge.textContent = q.type==='multiple' ? '多选题（可多选）' : '单选题';
+  badge.className='badge '+q.type;
+  $('#e-stem').textContent=q.stem;
+  const wrap=$('#e-opts'); wrap.innerHTML='';
+  const sel=new Set(E.answers[E.idx]||[]);
+  q.options.forEach(o=>{
+    const div=document.createElement('div');
+    div.className='opt'+(sel.has(o.key)?' selected':'');
+    div.dataset.key=o.key;
+    div.innerHTML=`<span class="key">${o.key}</span><span class="txt">${o.text}</span>`;
+    div.addEventListener('click',()=>{
+      if(q.type==='single'){ E.answers[E.idx]=[o.key]; }
+      else { const s=new Set(E.answers[E.idx]||[]); s.has(o.key)?s.delete(o.key):s.add(o.key); E.answers[E.idx]=[...s]; }
+      renderExam();
+    });
+    wrap.appendChild(div);
+  });
+  // 答题卡
+  const sheet=$('#e-sheet'); sheet.innerHTML='';
+  E.picked.forEach((qq,i)=>{
+    const c=document.createElement('div');
+    c.className='cell'+(i===E.idx?' current':'')+((E.answers[i]||[]).length?' answered':'');
+    c.textContent=i+1;
+    c.addEventListener('click',()=>{ E.idx=i; renderExam(); });
+    sheet.appendChild(c);
+  });
+  $('#e-done').textContent=`已答 ${answered} / ${total}`;
+  $('#e-prev').disabled = E.idx===0;
+  $('#e-next').textContent = E.idx===total-1 ? '最后一题' : '下一题 →';
+}
+$('#e-prev').addEventListener('click',()=>{ if(E.idx>0){E.idx--;renderExam();} });
+$('#e-next').addEventListener('click',()=>{ if(E.idx<E.picked.length-1){E.idx++;renderExam();} });
+$('#e-quit').addEventListener('click',()=>{
+  openModal('退出考试','退出后本次作答将丢失，确定退出吗？',()=>show('home'));
+});
+$('#e-submit').addEventListener('click',()=>{
+  const missing=[];
+  E.picked.forEach((q,i)=>{ if(!(E.answers[i]||[]).length) missing.push(i+1); });
+  if(missing.length){
+    openModal('还有题目未作答',`第 ${missing.join('、')} 题还没有作答。全部答完才能交卷哦。`,()=>{
+      E.idx=missing[0]-1; renderExam();
+      document.querySelectorAll('#e-sheet .cell').forEach(c=>{ if(missing.includes(+c.textContent)) c.classList.add('miss'); });
+      toast('已跳到第一道未答题');
+    }, '去作答', false);
+    return;
+  }
+  openModal('确认交卷',`20 题已全部作答，确定交卷并查看成绩吗？交卷后不可修改。`,()=>{
+    gradeExam();
+  });
+});
+function gradeExam(){
+  const total=E.picked.length, per=Math.round(META.examScore/total);
+  let right=0;
+  const rows=E.picked.map((q,i)=>{
+    const sel=(E.answers[i]||[]).slice().sort();
+    const ans=answerOf(q).slice().sort();
+    const correct = q.type==='single' ? sel[0]===ans[0] : setEq(sel,ans);
+    if(correct) right++;
+    return {q,i,sel,correct};
+  });
+  const score=right*per, pct=Math.round(score/META.examScore*100);
+  const ring=$('#r-ring');
+  ring.style.setProperty('--pct', pct);
+  ring.style.setProperty('--grad', pct>=80?'linear-gradient(120deg,#22c55e,#16a34a)':pct>=60?'linear-gradient(120deg,#f59e0b,#d97706)':'linear-gradient(120deg,#f43f5e,#dc2626)');
+  $('#r-score').innerHTML = score+'<small> / 100</small>';
+  const v=$('#r-verdict');
+  if(pct>=90){ v.textContent='优秀！知识点掌握得很扎实 🎉'; v.className='verdict good'; }
+  else if(pct>=80){ v.textContent='良好，个别题再巩固一下 💪'; v.className='verdict good'; }
+  else if(pct>=60){ v.textContent='及格啦，错题记得回头看看解析 📖'; v.className='verdict mid'; }
+  else { v.textContent='先别灰心，把知识点速查过一遍再来 💪'; v.className='verdict low'; }
+  $('#r-total').textContent=total; $('#r-right').textContent=right; $('#r-wrong').textContent=total-right;
+  const review=$('#r-review'); review.innerHTML='';
+  const wrongs=rows.filter(r=>!r.correct);
+  $('#r-review-title').textContent = wrongs.length? `📋 错题回顾（${wrongs.length} 题）` : '📋 错题回顾';
+  if(!wrongs.length){
+    const div=document.createElement('div');
+    div.className='review-item';
+    div.innerHTML='<div class="rv-stem" style="text-align:center;color:var(--ok);font-weight:800">🎉 满分！20 题全部答对！</div>';
+    review.appendChild(div);
+  }else{
+    wrongs.forEach(r=>{
+      const div=document.createElement('div');
+      div.className='review-item';
+      div.innerHTML=`<div class="rv-no">第 ${r.i+1} 题（题库第 ${r.q.id} 题 · ${r.q.type==='multiple'?'多选':'单选'}）</div>
+        <div class="rv-stem">${r.q.stem}</div>
+        <div class="rv-row">
+          <span class="rv-tag mine">你的答案：${r.sel.join('、')||'未选'}</span>
+          <span class="rv-tag right">正确答案：${r.q.answer.split('').join('、')}</span>
+        </div>
+        <div class="explain" style="display:block"><div class="t">💡 解析</div><div class="c">${r.q.explanation}</div></div>`;
+      review.appendChild(div);
+    });
+  }
+  show('result');
+}
+$('#r-retry').addEventListener('click',startExam);
+$('#r-home').addEventListener('click',()=>show('home'));
+
+/* ---------- 知识点 ---------- */
+function renderKnowledge(){
+  const list=$('#k-list'); list.innerHTML='';
+  KNOW.forEach(k=>{
+    const d=document.createElement('details');
+    d.className='k-item';
+    d.innerHTML=`<summary>${k.title}</summary><div class="k-body">${k.content}</div>`;
+    list.appendChild(d);
+  });
+}
+
+/* ---------- 弹窗 ---------- */
+let modalOk=null, modalCancel=null;
+function openModal(title, body, onOk, okText, hasCancel=true, cancelText, onCancel){
+  $('#m-title').textContent=title; $('#m-body').textContent=body;
+  $('#m-ok').textContent=okText||'确定';
+  $('#m-cancel').classList.toggle('hidden', !hasCancel);
+  $('#m-cancel').textContent=cancelText||'取消';
+  modalOk=onOk; modalCancel=onCancel||null;
+  $('#modal-mask').classList.add('show');
+}
+$('#m-ok').addEventListener('click',()=>{ $('#modal-mask').classList.remove('show'); if(modalOk) modalOk(); modalOk=null; modalCancel=null; });
+$('#m-cancel').addEventListener('click',()=>{ $('#modal-mask').classList.remove('show'); if(modalCancel) modalCancel(); modalOk=null; modalCancel=null; });
+$('#modal-mask').addEventListener('click',e=>{ if(e.target.id==='modal-mask'){ $('#modal-mask').classList.remove('show'); modalOk=null; modalCancel=null; } });
+
+/* ---------- 入口 ---------- */
+$('#btn-home').addEventListener('click',()=>show('home'));
+$('#btn-practice').addEventListener('click',()=>{
+  const saved=loadP();
+  if(saved && saved.order && saved.order.length===Q.length && !saved.finished){
+    openModal('继续上次练习？',`检测到上次练习进度（第 ${saved.idx+1} / ${Q.length} 题，已判 ${Object.keys(saved.judged||{}).length} 题）。`,()=>startPractice(saved.seq,true),'继续', true, '重新开始', ()=>{ clearP(); startPractice(true); });
+    return;
+  }
+  openModal('选择刷题顺序',`练习模式会完整过一遍全部 ${Q.length} 题，答一道判一道。`,()=>{ clearP(); startPractice(true); },'按题号顺序', true, '随机顺序', ()=>{ clearP(); startPractice(false); });
+});
+$('#btn-exam').addEventListener('click',startExam);
+$('#btn-knowledge').addEventListener('click',()=>{ renderKnowledge(); show('knowledge'); });
+
+show('home');
+
+/* 离线缓存（PWA）：部署到 HTTPS 后首次访问即缓存，之后断网也能刷 */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+})();
+</script>
+</body>
+</html>
